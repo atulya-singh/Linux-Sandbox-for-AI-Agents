@@ -1,5 +1,7 @@
 #include <unistd.h>
 #include <iostream>
+#include <sys/wait.h>
+#include <cstdio>
 using namespace std;
 int main(){
     pid_t pid = fork();
@@ -10,14 +12,21 @@ int main(){
     else if (pid == 0){
         execlp("ls", "ls", "-l", nullptr);
         // this region only runs if the child process fails
-        // execlp() only returns if an error occurred
         perror("execlp failed");
-        _exit(1); // Use _exit() in child so parent's I/O buffers aren't flushed twice
+        _exit(1);
 
     }
     else{
-        wait(nullptr);
-        cout << "Command finished" << '\n';
+        int status;
+        waitpid(pid, &status, 0);
+        if (WIFEXITED(status)){
+            cout << "Command finished" << '\n';
+            cout << "Exit Status" << WEXITSTATUS(status) << '\n';
+        }
+        else{
+            cout << "Command Failed" << '\n';
+            cout << "Exit Status" << WEXITSTATUS(status) << '\n';
+        }
     }
     return 0;
 }
