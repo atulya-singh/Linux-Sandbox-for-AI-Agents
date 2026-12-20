@@ -5,7 +5,11 @@
 #include <cerrno>
 #include <string>
 using namespace std;
-int main(){
+int main(int argc, char* argv[]){
+    if (argc < 2){
+        cerr << "Usage: " << argv[0] << " <command> [args...]" << '\n';
+        return 1;
+    }
     int fd[2];
     if(pipe(fd) == -1){
         perror("pipe");
@@ -23,10 +27,14 @@ int main(){
             perror("dup2");
             return 1;
         }
+        if(dup2(fd[1], STDERR_FILENO) == -1){
+            perror("dup2");
+            return 1;
+        }
         close(fd[1]);
-        execlp("ls", "ls", "-l", nullptr);
-        // this region only runs if the child process fails
-        perror("execlp failed");
+        execvp(argv[1], &argv[1]);
+        // this region only runs if exec fails
+        perror("execvp failed");
         _exit(1);
 
     }
